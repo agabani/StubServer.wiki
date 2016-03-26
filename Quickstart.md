@@ -90,6 +90,36 @@ Assert.That(httpResponseMessage.StatusCode, Is.EqualTo(HttpStatusCode.OK));
 httpStubServer.Dispose();
 ```
 
+## Chained Responses
+```csharp
+// Arrange
+IHttpStubServer httpStubServer = new HttpStubServer(new Uri("http://localhost:5000"));
+
+httpStubServer
+	.Setup(message => true)
+	.Returns(() => new HttpResponseMessage(HttpStatusCode.OK))
+	.Returns(() => new HttpResponseMessage(HttpStatusCode.NotModified))
+	.Returns(() => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+
+var httpClient = new HttpClient {BaseAddress = new Uri("http://localhost:5000")};
+
+// Act & Assert
+var httpResponseMessage = httpClient.GetAsync("/").GetAwaiter().GetResult();
+Assert.That(httpResponseMessage.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+
+httpResponseMessage = httpClient.GetAsync("/").GetAwaiter().GetResult();
+Assert.That(httpResponseMessage.StatusCode, Is.EqualTo(HttpStatusCode.NotModified));
+
+httpResponseMessage = httpClient.GetAsync("/").GetAwaiter().GetResult();
+Assert.That(httpResponseMessage.StatusCode, Is.EqualTo(HttpStatusCode.ServiceUnavailable));
+
+httpResponseMessage = httpClient.GetAsync("/").GetAwaiter().GetResult();
+Assert.That(httpResponseMessage.StatusCode, Is.EqualTo(HttpStatusCode.ServiceUnavailable));
+
+// Clean Up
+httpStubServer.Dispose();
+```
+
 ## Asynchronous
 ```csharp
 // Arrange
