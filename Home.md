@@ -1,1 +1,1 @@
-Welcome to the StubServer wiki!
+Check out the [Quickstart](/agabani/StubServer/wiki/Quickstart)!
