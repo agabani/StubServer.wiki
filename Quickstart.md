@@ -1,3 +1,0 @@
-* [HTTP Stub Server](https://github.com/agabani/StubServer/wiki/Examples:-HTTP)
-* [TCP Stub Server](https://github.com/agabani/StubServer/wiki/Examples:-TCP)
-* [UDP Stub Server](https://github.com/agabani/StubServer/wiki/Examples:-UDP)
