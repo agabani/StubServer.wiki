@@ -1,11 +1,11 @@
 ## Simple
 ```csharp
 // Arrange
-IHttpStubServer httpStubServer = new HttpStubServer(new Uri("http://localhost:5000"));
+var httpStubServer = new HttpStubServer(new Uri("http://localhost:5000"));
 
 httpStubServer
-	.Setup(message => true)
-	.Returns(() => new HttpResponseMessage(HttpStatusCode.OK));
+	.When(message => true)
+	.Return(() => new HttpResponseMessage(HttpStatusCode.OK));
 
 var httpClient = new HttpClient {BaseAddress = new Uri("http://localhost:5000")};
 
@@ -22,18 +22,17 @@ httpStubServer.Dispose();
 ## Strict Filters
 ```csharp
 // Arrange
-IHttpStubServer httpStubServer = new HttpStubServer(new Uri("http://localhost:5000"));
+var httpStubServer = new HttpStubServer(new Uri("http://localhost:5000"));
 
 httpStubServer
-	.Setup(message => message.RequestUri.PathAndQuery.Equals("/account/signup") &&
+	.When(message => message.RequestUri.PathAndQuery.Equals("/account/signup") &&
 					  message.Method.Equals(HttpMethod.Post) &&
 					  message.Content.Headers.ContentType.MediaType
 						  .Equals("application/x-www-form-urlencoded") &&
 					  message.Content.ReadAsStringAsync()
 						  .GetAwaiter().GetResult()
-						  .Equals(
-							  "email=JohnSmith%40example.com&password=P%40ssword1&confirmPassword=P%40ssword1"))
-	.Returns(() => new HttpResponseMessage(HttpStatusCode.Created)
+						  .Equals("email=JohnSmith%40example.com&password=P%40ssword1&confirmPassword=P%40ssword1"))
+	.Return(() => new HttpResponseMessage(HttpStatusCode.Created)
 	{
 		Headers = {Location = new Uri("http://location:5000/account/1")}
 	});
@@ -59,20 +58,20 @@ httpStubServer.Dispose();
 ## Redirects
 ```csharp
 // Arrange
-IHttpStubServer httpStubServer = new HttpStubServer(new Uri("http://localhost:5000"));
+var httpStubServer = new HttpStubServer(new Uri("http://localhost:5000"));
 
 httpStubServer
-	.Setup(message => message.RequestUri.PathAndQuery.Equals("/"))
-	.Returns(() => new HttpResponseMessage(HttpStatusCode.Redirect)
+	.When(message => message.RequestUri.PathAndQuery.Equals("/"))
+	.Return(() => new HttpResponseMessage(HttpStatusCode.Redirect)
 	{
-		Headers = { Location = new Uri("http://localhost:5000/redirect")}
+		Headers = {Location = new Uri("http://localhost:5000/redirect")}
 	});
 
 httpStubServer
-	.Setup(message => message.RequestUri.PathAndQuery.Equals("/redirect"))
-	.Returns(() => new HttpResponseMessage(HttpStatusCode.OK));
+	.When(message => message.RequestUri.PathAndQuery.Equals("/redirect"))
+	.Return(() => new HttpResponseMessage(HttpStatusCode.OK));
 
-var httpClient = new HttpClient(new HttpClientHandler{AllowAutoRedirect = true})
+var httpClient = new HttpClient(new HttpClientHandler {AllowAutoRedirect = true})
 {
 	BaseAddress = new Uri("http://localhost:5000")
 };
@@ -90,13 +89,13 @@ httpStubServer.Dispose();
 ## Chained Responses
 ```csharp
 // Arrange
-IHttpStubServer httpStubServer = new HttpStubServer(new Uri("http://localhost:5000"));
+var httpStubServer = new HttpStubServer(new Uri("http://localhost:5000"));
 
 httpStubServer
-	.Setup(message => true)
-	.Returns(() => new HttpResponseMessage(HttpStatusCode.OK))
-	.Returns(() => new HttpResponseMessage(HttpStatusCode.NotModified))
-	.Returns(() => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+	.When(message => true)
+	.Return(() => new HttpResponseMessage(HttpStatusCode.OK))
+	.Return(() => new HttpResponseMessage(HttpStatusCode.NotModified))
+	.Return(() => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
 
 var httpClient = new HttpClient {BaseAddress = new Uri("http://localhost:5000")};
 
@@ -120,17 +119,17 @@ httpStubServer.Dispose();
 ## Asynchronous
 ```csharp
 // Arrange
-IHttpStubServer httpStubServer = new HttpStubServer(new Uri("http://localhost:5000"));
+var httpStubServer = new HttpStubServer(new Uri("http://localhost:5000"));
 
 httpStubServer
-	.Setup(message => true)
-	.Returns(async () =>
+	.When(message => true)
+	.Return(async () =>
 	{
 		await Task.Delay(50);
 		return new HttpResponseMessage(HttpStatusCode.OK);
 	});
 
-var httpClient = new HttpClient { BaseAddress = new Uri("http://localhost:5000") };
+var httpClient = new HttpClient {BaseAddress = new Uri("http://localhost:5000")};
 
 // Act
 var httpResponseMessage = httpClient.GetAsync("/").GetAwaiter().GetResult();
@@ -145,19 +144,20 @@ httpStubServer.Dispose();
 ## Asynchronous with CancellationToken
 ```csharp
 // Arrange
-IHttpStubServer httpStubServer = new HttpStubServer(new Uri("http://localhost:5000"));
+var httpStubServer = new HttpStubServer(new Uri("http://localhost:5000"));
 
 httpStubServer
-	.Setup(message => true)
-	.Returns(async cancellationToken =>
+	.When(message => true)
+	.Return(async cancellationToken =>
 	{
 		await Task.Delay(50, cancellationToken);
 		return new HttpResponseMessage(HttpStatusCode.OK);
 	});
 
-var httpClient = new HttpClient { BaseAddress = new Uri("http://localhost:5000") };
+var httpClient = new HttpClient {BaseAddress = new Uri("http://localhost:5000")};
 
 // Act
+// ReSharper disable once MethodSupportsCancellation
 var httpResponseMessage = httpClient.GetAsync("/").GetAwaiter().GetResult();
 
 // Assert
