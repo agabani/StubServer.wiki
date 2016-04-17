@@ -1,11 +1,11 @@
 ## Simple
 ```csharp
 // Arrange
-ITcpStubServer tcpStubServer = new TcpStubServer(IPAddress.Any, 5000);
+var tcpStubServer = new TcpStubServer(IPAddress.Any, 5000);
 
 tcpStubServer
-	.Setup(bytes => true)
-	.Returns(() => Encoding.UTF8.GetBytes("Hello, World!"));
+	.When(bytes => true)
+	.Return(() => Encoding.UTF8.GetBytes("Hello, World!"));
 
 var tcpClient = new TcpClient();
 tcpClient.Connect(IPAddress.Loopback, 5000);
@@ -32,13 +32,13 @@ tcpStubServer.Dispose();
 ## Chained Responses
 ```csharp
 // Arrange
-ITcpStubServer tcpStubServer = new TcpStubServer(IPAddress.Any, 5000);
+var tcpStubServer = new TcpStubServer(IPAddress.Any, 5000);
 
 tcpStubServer
-	.Setup(bytes => Encoding.UTF8.GetString(bytes).Equals("Hi!"))
-	.Returns(() => Encoding.UTF8.GetBytes("Hello, John!"))
-	.Returns(() => Encoding.UTF8.GetBytes("Hello, Tom!"))
-	.Returns(() => Encoding.UTF8.GetBytes("Hello, Ben!"));
+	.When(bytes => Encoding.UTF8.GetString(bytes).Equals("Hi!"))
+	.Return(() => Encoding.UTF8.GetBytes("Hello, John!"))
+	.Return(() => Encoding.UTF8.GetBytes("Hello, Tom!"))
+	.Return(() => Encoding.UTF8.GetBytes("Hello, Ben!"));
 
 var tcpClient = new TcpClient();
 tcpClient.Connect(IPAddress.Loopback, 5000);
@@ -72,14 +72,53 @@ tcpClient.Close();
 tcpStubServer.Dispose();
 ```
 
+## Multiple Responses
+```csharp
+// Arrange
+var tcpStubServer = new TcpStubServer(IPAddress.Any, 5000);
+
+tcpStubServer
+	.When(bytes => Encoding.UTF8.GetString(bytes).Equals("Hi!"))
+	.Return(() => Encoding.UTF8.GetBytes("Hello, John!"))
+	.Then(() => Encoding.UTF8.GetBytes("Hello, Tom!"))
+	.Then(() => Encoding.UTF8.GetBytes("Hello, Ben!"));
+
+var tcpClient = new TcpClient();
+tcpClient.Connect(IPAddress.Loopback, 5000);
+
+var networkStream = tcpClient.GetStream();
+
+var message = Encoding.UTF8.GetBytes("Hi!");
+
+var buffer = new byte[8192];
+
+// Act
+networkStream.Write(message, 0, message.Length);
+
+// Assert
+var read = networkStream.Read(buffer, 0, buffer.Length);
+Assert.That(Encoding.UTF8.GetString(buffer, 0, read), Is.EqualTo("Hello, John!"));
+
+read = networkStream.Read(buffer, 0, buffer.Length);
+Assert.That(Encoding.UTF8.GetString(buffer, 0, read), Is.EqualTo("Hello, Tom!"));
+
+read = networkStream.Read(buffer, 0, buffer.Length);
+Assert.That(Encoding.UTF8.GetString(buffer, 0, read), Is.EqualTo("Hello, Ben!"));
+
+// Cleanup
+networkStream.Dispose();
+tcpClient.Close();
+tcpStubServer.Dispose();
+```
+
 ## Asynchronous
 ```csharp
 // Arrange
-ITcpStubServer tcpStubServer = new TcpStubServer(IPAddress.Any, 5000);
+var tcpStubServer = new TcpStubServer(IPAddress.Any, 5000);
 
 tcpStubServer
-	.Setup(bytes => true)
-	.Returns(async () =>
+	.When(bytes => true)
+	.Return(async () =>
 	{
 		await Task.Delay(50);
 		return Encoding.UTF8.GetBytes("Hello, World!");
@@ -110,7 +149,7 @@ tcpStubServer.Dispose();
 ## No Response
 ```csharp
 // Arrange
-ITcpStubServer tcpStubServer = new TcpStubServer(IPAddress.Any, 5000);
+var tcpStubServer = new TcpStubServer(IPAddress.Any, 5000);
 
 var tcpClient = new TcpClient()
 {
@@ -140,11 +179,11 @@ tcpStubServer.Dispose();
 ## No Request
 ```csharp
 // Arrange
-ITcpStubServer tcpStubServer = new TcpStubServer(IPAddress.Any, 5000);
+var tcpStubServer = new TcpStubServer(IPAddress.Any, 5000);
 
 tcpStubServer
-	.Setup(bytes => true)
-	.Returns(() => Encoding.UTF8.GetBytes("Hello, World!"));
+	.When(bytes => true)
+	.Return(() => Encoding.UTF8.GetBytes("Hello, World!"));
 
 var tcpClient = new TcpClient()
 {
